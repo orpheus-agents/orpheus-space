@@ -62,6 +62,18 @@ selection.
 A selection change starts fresh context. Reset context to apply a service
 definition changed under the same code. No service is selected by default.
 
+## Upgrading with Orpheus v0.24
+
+Upgrade Space and [Orpheus](https://github.com/orpheus-agents/orpheus/blob/v0.24.0/docs/services.md)
+together. Stop Space API and workers before upgrading the core. Start them
+against the upgraded core. Mixed versions cannot decode nonempty service
+lists in session and run responses, which can stall schedule execution.
+
+The database service catalog starts empty. Existing active schedules can
+still use services from the core configuration file. Register the same
+codes in Orpheus Web before selecting them in a new or changed schedule
+or resuming a paused one. Otherwise Space returns 422 for `services`.
+
 ## Existing databases
 
 Stop old API and worker processes before upgrading. Run `migrate up` with the
