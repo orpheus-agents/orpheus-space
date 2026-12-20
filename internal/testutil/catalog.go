@@ -48,9 +48,9 @@ func Execution() config.Execution {
 
 func (Catalog) Services(context.Context) (coreapi.Services, error) {
 	return coreapi.Services{Items: []coreapi.Service{
-		{Code: "a", Name: "Service A", Description: "First test service", EnvNames: []string{"A"}},
-		{Code: "b", Name: "Service B", Description: "Second test service", EnvNames: []string{"B"}},
-		{Code: "orpheus-space", Name: "Orpheus Space", Description: "Manage schedules", EnvNames: []string{"ORPHEUS_SPACE_API_KEY"}},
-		{Code: "gitlab-registry", Name: "GitLab Registry", Description: "Pull images", EnvNames: []string{"GITLAB_REGISTRY_TOKEN"}},
+		{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("service/a")), Delivery: coreapi.ServiceDeliveryDirect, Code: "a", Name: "Service A", Description: "First test service", EnvNames: []string{"A"}},
+		{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("service/b")), Delivery: coreapi.ServiceDeliveryDirect, Code: "b", Name: "Service B", Description: "Second test service", EnvNames: []string{"B"}},
+		{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("service/orpheus-space")), Delivery: coreapi.ServiceDeliveryDirect, Code: "orpheus-space", Name: "Orpheus Space", Description: "Manage schedules", EnvNames: []string{"ORPHEUS_SPACE_API_KEY"}},
+		{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("service/gitlab-registry")), Delivery: coreapi.ServiceDeliveryDirect, Code: "gitlab-registry", Name: "GitLab Registry", Description: "Pull images", EnvNames: []string{"GITLAB_REGISTRY_TOKEN"}},
 	}}, nil
 }

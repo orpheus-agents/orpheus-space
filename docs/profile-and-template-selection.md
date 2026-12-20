@@ -53,7 +53,12 @@ precheck catalogs for this action.
 Descriptions do not affect execution. The optional model overrides the profile's
 model. Execution instructions override profile instructions only when configured;
 limits continue to come from Space settings. Explicit service codes are stored
-on the schedule. `GET /api/v1/services` exposes the complete service catalog.
+on the schedule. `GET /api/v1/services` lists database services with their
+UUID, code, name, description and client environment names. Schedules use
+the code. If a code disappears from the list, active schedules still submit
+it to Orpheus. You can keep or clear the selection when editing. To resume
+a paused schedule, restore the code in the catalog or remove it from the
+selection.
 A selection change starts fresh context. Reset context to apply a service
 definition changed under the same code. No service is selected by default.
 

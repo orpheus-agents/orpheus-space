@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -109,5 +110,30 @@ func TestCatalogCancellationAndMalformedResponse(t *testing.T) {
 				t.Fatal("canceled catalog succeeded")
 			}
 		})
+	}
+}
+
+func TestServiceReferences(t *testing.T) {
+	sid, rid, id := uuid.New(), uuid.New(), uuid.New()
+	refs := fmt.Sprintf(`[{"code":"current","id":%q},{"code":"removed","id":null}]`, id)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/sessions/"+sid.String() {
+			_, _ = fmt.Fprintf(w, `{"id":%q,"active_run_id":%q,"configuration":{"sandbox":{"services":%s}}}`, sid, rid, refs)
+			return
+		}
+		_, _ = fmt.Fprintf(w, `{"id":%q,"session_id":%q,"status":"running","services":%s}`, rid, sid, refs)
+	}))
+	defer server.Close()
+	client, err := New(server.URL, "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	active, err := client.ActiveRun(t.Context(), sid)
+	if err != nil || active == nil || *active != rid {
+		t.Fatal(active, err)
+	}
+	run, err := client.Run(t.Context(), sid, rid)
+	if err != nil || len(run.Services) != 2 || run.Services[0].ID == nil || *run.Services[0].ID != id || run.Services[1].ID != nil || run.Services[1].Code != "removed" {
+		t.Fatal(run.Services, err)
 	}
 }

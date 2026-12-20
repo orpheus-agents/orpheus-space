@@ -209,6 +209,8 @@ func TestReuseResetAndConfigurationChange(t *testing.T) {
 	if _, err := w.Store.Update(t.Context(), access.Principal{ManageAll: true}, task.ID, []byte(`{"model":"other","services":["b"]}`)); err != nil {
 		t.Fatal(err)
 	}
+	// Active schedules keep submitting their saved codes without a catalog read.
+	w.Store.Catalog = nil
 	*now = now.Add(50 * time.Second)
 	tick(t, w, f)
 	if len(f.requests) != 4 || f.requests[3].path != "/api/v1/sessions" {

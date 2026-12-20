@@ -286,7 +286,10 @@ func (s *Server) GetServices(ctx context.Context, _ api.GetServicesRequestObject
 	}
 	items := make([]api.Service, 0, len(services.Items))
 	for _, service := range services.Items {
-		items = append(items, api.Service(service))
+		items = append(items, api.Service{
+			ID: service.ID, Code: service.Code, Name: service.Name,
+			Description: service.Description, EnvNames: service.EnvNames,
+		})
 	}
 	return api.GetServices200JSONResponse{Items: items}, nil
 }

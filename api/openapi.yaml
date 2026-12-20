@@ -566,8 +566,9 @@ components:
     Service:
       type: object
       additionalProperties: false
-      required: [code, name, description, env_names]
+      required: [id, code, name, description, env_names]
       properties:
+        id: {type: string, format: uuid}
         code:
           type: string
           pattern: "^[a-z][a-z0-9_-]{0,63}$"
