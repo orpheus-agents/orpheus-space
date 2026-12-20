@@ -98,6 +98,14 @@ func TestServiceSelectionReplayAndOfflineEdits(t *testing.T) {
 	if _, err := s.Update(t.Context(), access.Principal{ManageAll: true}, task.ID, []byte(`{"name":"Still editable","services":["a"]}`)); err != nil {
 		t.Fatal(err)
 	}
+	catalog.items = &coreapi.Services{Items: []coreapi.Service{{
+		ID: uuid.New(), Code: "a", Name: "Replacement", Delivery: coreapi.ServiceDeliveryDirect,
+		Description: "Recreated after removal", EnvNames: []string{"NEW_A"},
+	}}}
+	resumed, err := s.Update(t.Context(), access.Principal{ManageAll: true}, task.ID, []byte(`{"status":"active"}`))
+	if err != nil || resumed.Status != "active" || !slices.Equal(resumed.Services, []string{"a"}) {
+		t.Fatal(resumed, err)
+	}
 	bad := in
 	bad.Services = []string{"missing"}
 	badKey := uuid.New()

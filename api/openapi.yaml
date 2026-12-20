@@ -187,7 +187,7 @@ paths:
     get:
       operationId: GetServices
       summary: Get available Orpheus services
-      description: All services are available to every caller with read access. Returns ENV names, never values.
+      description: Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
       tags: [Catalogs]
       responses:
         '200':
@@ -566,8 +566,9 @@ components:
     Service:
       type: object
       additionalProperties: false
-      required: [code, name, description, env_names]
+      required: [id, code, name, description, env_names]
       properties:
+        id: {type: string, format: uuid}
         code:
           type: string
           pattern: "^[a-z][a-z0-9_-]{0,63}$"

@@ -52,7 +52,7 @@ and pin a release tag of the root module.
 | --- | --- |
 | `GET/POST /api/v1/schedules` | List/create schedules |
 | `GET/PATCH/DELETE /api/v1/schedules/{id}` | Read/edit/soft delete |
-| `GET /api/v1/services` | Complete service catalog, descriptions and ENV names without values |
+| `GET /api/v1/services` | Database services with UUIDs, codes, names, descriptions and ENV names |
 | `GET /api/v1/profiles` | Filtered page of profiles, availability and `is_default` |
 | `GET /api/v1/templates` | Filtered page of templates, activity and `is_default` |
 | `GET /api/v1/schedules/settings` | Browser auth mode and default profile/template names |
@@ -256,7 +256,7 @@ The TOML configuration follows core's agent/sandbox/limits structure; see
 `instructions` are mutually exclusive. Omitting both preserves core profile
 instructions. An explicit empty string clears them. Schedules store only explicit
 service codes, with no defaults or base ENV lists. All callers with read access
-can browse the complete core catalog. Users who can edit a schedule can select
+can browse the core database catalog. Users who can edit a schedule can select
 any service, including one with a Space API key. The key retains full API access.
 
 Unknown service codes return 422. Any changed nonempty service selection,

@@ -19,6 +19,7 @@ import (
 
 func TestCatalogProxyAndSelectionContract(t *testing.T) {
 	calls, status := 0, 200
+	empty := true
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		if r.Header.Get("Authorization") != "Bearer service-key" || r.Header.Get("Cookie") != "" {
@@ -35,7 +36,11 @@ func TestCatalogProxyAndSelectionContract(t *testing.T) {
 		case "/api/v1/templates":
 			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"sandbox","template_name":"sandbox","tag":null,"description":null,"active":true}],"next_cursor":null,"prev_cursor":null}`))
 		case "/api/v1/services":
-			_, _ = w.Write([]byte(`{"items":[{"code":"gitlab-registry","name":"GitLab Registry","description":"Pull images","env_names":["GITLAB_REGISTRY_TOKEN"]}]}`))
+			if empty {
+				_, _ = w.Write([]byte(`{"items":[]}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000003","delivery":"broker","broker":{"auth":"bearer"},"code":"gitlab-registry","name":"GitLab Registry","description":"Pull images","env_names":["GITLAB_REGISTRY_TOKEN"]}]}`))
 		default:
 			t.Error("unexpected upstream path", r.URL.Path)
 		}
@@ -68,8 +73,16 @@ func TestCatalogProxyAndSelectionContract(t *testing.T) {
 		t.Fatal(templates, err)
 	}
 	raw = request(t, h, "GET", "/api/v1/services", "", headers, 200)
+	if strings.TrimSpace(raw.Body.String()) != `{"items":[]}` {
+		t.Fatal(raw.Body.String())
+	}
+	empty = false
+	raw = request(t, h, "GET", "/api/v1/services", "", headers, 200)
+	if strings.Contains(raw.Body.String(), "delivery") || strings.Contains(raw.Body.String(), "broker") {
+		t.Fatal(raw.Body.String())
+	}
 	var services api.Services
-	if err = json.Unmarshal(raw.Body.Bytes(), &services); err != nil || len(services.Items) != 1 || services.Items[0].Code != "gitlab-registry" || services.Items[0].Name != "GitLab Registry" || services.Items[0].Description != "Pull images" || len(services.Items[0].EnvNames) != 1 || services.Items[0].EnvNames[0] != "GITLAB_REGISTRY_TOKEN" {
+	if err = json.Unmarshal(raw.Body.Bytes(), &services); err != nil || len(services.Items) != 1 || services.Items[0].ID.String() != "00000000-0000-0000-0000-000000000003" || services.Items[0].Code != "gitlab-registry" || services.Items[0].Name != "GitLab Registry" || services.Items[0].Description != "Pull images" || len(services.Items[0].EnvNames) != 1 || services.Items[0].EnvNames[0] != "GITLAB_REGISTRY_TOKEN" {
 		t.Fatal(services, err)
 	}
 	s.Store.DefaultProfile = "removed"
