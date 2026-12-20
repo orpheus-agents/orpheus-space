@@ -836,7 +836,7 @@ type ClientInterface interface {
 
 	// GetServices Get available Orpheus services
 	//
-	// All services are available to every caller with read access. Returns ENV names, never values.
+	// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
 	//
 	// Corresponds with GET /api/v1/services (the `GetServices` operationId).
 	GetServices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1160,7 +1160,7 @@ func (c *Client) RunSchedule(ctx context.Context, id ID, params *RunSchedulePara
 
 // GetServices Get available Orpheus services
 //
-// All services are available to every caller with read access. Returns ENV names, never values.
+// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
 //
 // Corresponds with GET /api/v1/services (the `GetServices` operationId).
 func (c *Client) GetServices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -2419,7 +2419,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetServicesWithResponse Get available Orpheus services
 	//
-	// All services are available to every caller with read access. Returns ENV names, never values.
+	// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -3648,7 +3648,7 @@ func (c *ClientWithResponses) RunScheduleWithResponse(ctx context.Context, id ID
 
 // GetServicesWithResponse Get available Orpheus services
 //
-// All services are available to every caller with read access. Returns ENV names, never values.
+// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
 //
 // Returns a wrapper object for the known response body format(s).
 //
