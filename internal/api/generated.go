@@ -634,7 +634,7 @@ type GetServicesParams struct {
 	// Code Match any of these exact codes. Repeat the parameter for multiple codes. Incompatible with search.
 	Code *[]string `form:"code,omitempty" json:"code,omitempty"`
 
-	// Search Literal case-insensitive substring of code, name or description. Incompatible with code.
+	// Search Literal case-insensitive substring of code, name or description. Include at least one non-whitespace character. Incompatible with code.
 	Search *string `form:"search,omitempty" json:"search,omitempty"`
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -3162,21 +3162,21 @@ var swaggerSpec = []string{
 	"Z/H97/pdNitfPZPt8mEODSWp9qaHzYuvSRc/p1wBzRckFB4PHsPqqUR8TBXyprF38NTn0vY0Mcymr6J3",
 	"GNUfY6qbMSvKAukNmJ6rHJTLd87wXlbydlNEkoyqSWETgqMcYMLiragvaDlq8u7XCv9vFlfs9YE2UqdD",
 	"dqPPNXY3P9sZ1f1YuCkqbljJ66TkU4E8oIYh+FuE0UBVNt/yvudwDcXyRc/3SguOareHcfH2wVYZw52r",
-	"o+8X9sQVpS6abSG07qGPVpm/pLePNI6O3wOjD/a3eo34BoHRqApmfUjUxEmUO6dc1K3dRiw2p0RsBiCb",
-	"yW9vC2qyoYOREODSzKHoRaEmJ/Qxcyf6sh/8IRY7ahtRC2KAFkTzamaJZejspJMr8e3TI6LZf8+SeA4w",
-	"aATzG6CBibRiFRxg0hq6XyY0+xyHGHvOrYXMnVN7QNCNjCeKmDC3ezc3N3u4le1VirtbBvwPDdidni+I",
-	"FO5K80u/HKsol8DpYuROBvVPO5Df2JsBOReuWJJ477V9P2SXCYlGO1XuKbOljVdCS+uLsFEATzP/zh/W",
-	"gbsMH29cf28DETrScDg87K2a0FVh4zFsJsJN+b9++HCxd3E++lCPnaTewLZdnUlHquX+/sunTuaEy8z+",
-	"3Ig95dsjSh9M1bJ715adp/65hVPhfgWAyxkTvoT9xdFw+BKx0D2ylAjrx4cHL1MS3bduC0yYPbvn+Pjo",
-	"ZUqkzbi0P1kjVUFeHB0cvrTGervdPsIXynhcT/bih+Hhy8HanMStudWohF3gyr2xrQ4nxJ64bpgG+0MS",
-	"2MFYSDMGYVc5cD4Je0c3VsB4HtNQ2ItcJi/wbIYtiZKVAf3ypL43uS/B1BbnYXowUqlU8nZBnKARoypt",
-	"Vkr5mV3XVpukcLdJ9cLqq+HRj5uB9HD4qod2do8fXewxwQyzMm/Jyf3MttIX2+I0v8Aq6L+kgkQKHBRk",
-	"gw4EiGt+a4S4G6/Ii6NXrx5THdZzoKUDsjKrN4Xar9W57/vc/miSxer/3vN70Z799RUvovAFPR1GkoMB",
-	"qf0N5iQuLnW58APyLvhkDKgCrUJXGIesj/L9V4k6Tn+bYP0lXMvPrmenm2GP0SGB+psIkfv1KWR8TL0X",
-	"R0OPjvfk/+bVoghoWvD9AgzNqaErAxsjWvDfwks72VHYf+j+/98WvE25JTVOl1hGm3KCUslrhrSp5/u8",
-	"DHu9YXtrJrY7r9Yvs9O2XYry8RMazd1qE/stYjV2GzaApoTieH/fSsVcanP84/BgaD3b3nxcwuE5VbGX",
-	"Om1crzbJQaGf1eVVDZqdpXFqLZ9lXtfUCem9TQmJjmtItL/9wuFL1Htt4S53/qZdmBB+scg3tES7+3T3",
-	"vwMA",
+	"o+8X9sQVpS6abSG07sHSilc5EGoIB6rRygBrftzMmQGbUIKyqGhmQPWRNvN3+vZR0pH9exz1we5Zr0Df",
+	"II4aFc2sj6CaOOdy5wyNurXbt8XmDIrNeGUT/+3lQk3ydLApArqaORS9oNWkkD5mqkVfsoQ/82JHbZtr",
+	"QQzQgmhezSyxDJ2ddFIrvn02RTT770kVzwEGjWB+AzQwkVasggPMcUNvzYRmn+OIZM8xt5C584EPCHqd",
+	"8QASE+Z27+bmZg93vr1KcXcpgf9dAmsY8IXdrbCrS78cqyiXwOli5A4S9S9BkN/YmwE5F662knhnt30/",
+	"JKMJiTY+Ve4ps5WQV0JL67qwQQNPM//OH9bfuwwfb1x/bwMROtJwODzsLbLQVWHDN2wmwsX6v374cLF3",
+	"cT76UI+dpN4et12dSUeq5f7+y2da5oTLzP46iXUK2BNNH0zVsnvXlp2n/nWGU+F+NIDLGRO+4v3F0XD4",
+	"ErHQPbKUCOvHhwcvUxJdz27rUZg96uf4+OhlSqRN0LS/cCNVQV4cHRy+tLZ9u90+whfKeFx+9uKH4eHL",
+	"wdoUxq251aiEXeDKvbGtDifEHtBumAb7uxPYwVhIMwZhVzlwLgx7pTcWzHge01AHjFwmL/Aohy2JkpUB",
+	"/fKkvma5Lx/V1vJhNjFSqVTydkGcoBGjKm1WSvmZXddWm6Rwl0/1wuqr4dGPm4H0cPiqh3Z2jx9d7DHB",
+	"DLMyb8nJ/cy20hfb4jS/wKLpv6SCRAocFGSDDgSIa36ahLgLssiLo1evHlMd1nOgpQOyMqs3hdoN1rke",
+	"/Nz+xpLF6v/e83vRnv2xFi+i8AUdI0aSgwGp3RPmJK5FdanzA/IuuHAMqAKtQldHh6yPygNWiTpOf5vY",
+	"/iVcy8+uZ6ebYY/RId/6mwiR+7EqZHxMvRdHQ4+O9+T/5tWiCGha8P0CDM2poSvjICNa8N/CSzvZUdh/",
+	"6P7/3xa8TbklNU6XWEab6oNSyWuGtKnn+7wMe71he2smtjuv1i+z07ZdufLxExrN3eIU+y1iNXYbNoCm",
+	"4uJ4f99KxVxqc/zj8GBoHeHefFzC4TlVsVM7bTy1NidCoVvWpWENmp2l8YEtn2Ve19QJ2cBNxYmOS060",
+	"vyzD4UvUe23hLnf+pl3HEH7gyDe0RLv7dPe/AwA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
