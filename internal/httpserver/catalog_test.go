@@ -25,6 +25,11 @@ func TestCatalogProxyAndSelectionContract(t *testing.T) {
 		if r.Header.Get("Authorization") != "Bearer service-key" || r.Header.Get("Cookie") != "" {
 			t.Error("upstream credentials or cookies are incorrect")
 		}
+		if r.URL.Query().Get("cursor") == "expired" {
+			w.WriteHeader(422)
+			_, _ = w.Write([]byte(`{"error":{"code":"invalid_cursor","message":"private upstream details","details":[{"path":["query","cursor"],"code":"invalid_value"},{"path":["query","private"],"code":"invalid_value"}]}}`))
+			return
+		}
 		w.WriteHeader(status)
 		if status != 200 {
 			_, _ = w.Write([]byte(`{"error":{"code":"unauthorized","message":"private upstream details"}}`))
@@ -36,11 +41,14 @@ func TestCatalogProxyAndSelectionContract(t *testing.T) {
 		case "/api/v1/templates":
 			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"sandbox","template_name":"sandbox","tag":null,"description":null,"active":true}],"next_cursor":null,"prev_cursor":null}`))
 		case "/api/v1/services":
+			if !empty && r.URL.Query().Get("cursor") == "page" && r.URL.Query().Encode() != "code=a&code=b&cursor=page&limit=1" {
+				t.Error(r.URL.RawQuery)
+			}
 			if empty {
-				_, _ = w.Write([]byte(`{"items":[]}`))
+				_, _ = w.Write([]byte(`{"items":[],"next_cursor":null,"prev_cursor":null}`))
 				return
 			}
-			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000003","delivery":"broker","broker":{"auth":"bearer"},"code":"gitlab-registry","name":"GitLab Registry","description":"Pull images","env_names":["GITLAB_REGISTRY_TOKEN"]}]}`))
+			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000003","delivery":"broker","broker":{"auth":"bearer"},"code":"gitlab-registry","name":"GitLab Registry","description":"Pull images","env_names":["GITLAB_REGISTRY_TOKEN"]}],"next_cursor":"more","prev_cursor":null}`))
 		default:
 			t.Error("unexpected upstream path", r.URL.Path)
 		}
@@ -73,10 +81,21 @@ func TestCatalogProxyAndSelectionContract(t *testing.T) {
 		t.Fatal(templates, err)
 	}
 	raw = request(t, h, "GET", "/api/v1/services", "", headers, 200)
-	if strings.TrimSpace(raw.Body.String()) != `{"items":[]}` {
+	if strings.TrimSpace(raw.Body.String()) != `{"items":[],"next_cursor":null,"prev_cursor":null}` {
 		t.Fatal(raw.Body.String())
 	}
 	empty = false
+	for _, q := range []string{"?search=+", "?limit=201", "?code=a&search=b", "?search=x&search=y"} {
+		request(t, h, "GET", "/api/v1/services"+q, "", headers, 422)
+	}
+	bad := request(t, h, "GET", "/api/v1/services?cursor=expired", "", headers, 422)
+	if body := bad.Body.String(); !strings.Contains(body, "invalid_cursor") || !strings.Contains(body, `["query","cursor"]`) || strings.Contains(body, "private") {
+		t.Fatal(body)
+	}
+	page := request(t, h, "GET", "/api/v1/services?code=a&code=b&cursor=page&limit=1", "", headers, 200)
+	if !strings.Contains(page.Body.String(), `"next_cursor":"more"`) || !strings.Contains(page.Body.String(), `"prev_cursor":null`) {
+		t.Fatal(page.Body.String())
+	}
 	raw = request(t, h, "GET", "/api/v1/services", "", headers, 200)
 	if strings.Contains(raw.Body.String(), "delivery") || strings.Contains(raw.Body.String(), "broker") {
 		t.Fatal(raw.Body.String())

@@ -141,14 +141,15 @@ func Handler(s *Server) (http.Handler, error) {
 			return
 		}
 		for name, values := range query {
-			found := false
+			found, repeated := false, false
 			for _, param := range route.Operation.Parameters {
 				if param.Value.In == "query" && param.Value.Name == name {
 					found = true
+					repeated = param.Value.Schema.Value.Type.Is("array")
 					break
 				}
 			}
-			if !found || name != "owner_email" && len(values) > 1 {
+			if !found || !repeated && len(values) > 1 {
 				err = schedule.InvalidAt("query", name)
 				break
 			}

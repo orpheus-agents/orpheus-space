@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -24,7 +25,7 @@ type serviceCatalog struct {
 	before func()
 }
 
-func (c *serviceCatalog) Services(ctx context.Context) (coreapi.Services, error) {
+func (c *serviceCatalog) Services(ctx context.Context, params *coreapi.GetServicesParams) (coreapi.Services, error) {
 	c.calls++
 	if c.before != nil {
 		c.before()
@@ -35,7 +36,7 @@ func (c *serviceCatalog) Services(ctx context.Context) (coreapi.Services, error)
 	if c.items != nil {
 		return *c.items, nil
 	}
-	return c.Catalog.Services(ctx)
+	return c.Catalog.Services(ctx, params)
 }
 
 func TestServiceSelectionReplayAndOfflineEdits(t *testing.T) {
@@ -204,4 +205,40 @@ func TestServiceAuthorizationBeforeCatalogAndAfterOwnershipChange(t *testing.T) 
 	if err != nil || !slices.Equal(stored.Services, task.Services) || *stored.OwnerEmail != "bob@example.com" {
 		t.Fatal(stored, err)
 	}
+}
+
+type pagedServices struct {
+	testutil.Catalog
+	batches []int
+	fail    bool
+}
+
+func (c *pagedServices) Services(_ context.Context, p *coreapi.GetServicesParams) (coreapi.Services, error) {
+	c.batches = append(c.batches, len(*p.Code))
+	var page coreapi.Services
+	for _, code := range *p.Code {
+		if code == "zzz" {
+			if c.fail {
+				return page, errors.New("offline")
+			}
+			continue
+		}
+		page.Items = append(page.Items, coreapi.Service{Code: code})
+	}
+	return page, nil
+}
+func TestValidateServiceBatches(t *testing.T) {
+	var codes []string
+	for i := range 51 {
+		codes = append(codes, fmt.Sprintf("code-%02d", i))
+	}
+	c := &pagedServices{}
+	s := Store{Catalog: c}
+	if err := s.validateSelection(t.Context(), "", "", codes); err != nil || !slices.Equal(c.batches, []int{50, 1}) {
+		t.Fatal(err, c.batches)
+	}
+	codes[50] = "zzz"
+	requireStatus(t, s.validateSelection(t.Context(), "", "", codes), 422)
+	c.fail = true
+	requireStatus(t, s.validateSelection(t.Context(), "", "", codes), 503)
 }

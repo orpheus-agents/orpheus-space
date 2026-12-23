@@ -71,7 +71,7 @@ func TestCoreCancellationAndRunLinkage(t *testing.T) {
 func TestCatalogCancellationAndMalformedResponse(t *testing.T) {
 	for _, name := range []string{"profiles", "templates", "services"} {
 		t.Run(name, func(t *testing.T) {
-			for _, body := range []string{`{}`, `{"items":null}`, `broken`} {
+			for _, body := range []string{`{}`, `{"items":null}`, `{"items":[]}`, `broken`} {
 				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }))
 				client, err := New(server.URL, "key")
 				if err != nil {
@@ -81,7 +81,7 @@ func TestCatalogCancellationAndMalformedResponse(t *testing.T) {
 				case "profiles":
 					_, err = client.Profiles(t.Context(), nil)
 				case "services":
-					_, err = client.Services(t.Context())
+					_, err = client.Services(t.Context(), nil)
 				default:
 					_, err = client.Templates(t.Context(), nil)
 				}
@@ -102,7 +102,7 @@ func TestCatalogCancellationAndMalformedResponse(t *testing.T) {
 			case "profiles":
 				_, err = client.Profiles(ctx, nil)
 			case "services":
-				_, err = client.Services(ctx)
+				_, err = client.Services(ctx, nil)
 			default:
 				_, err = client.Templates(ctx, nil)
 			}
