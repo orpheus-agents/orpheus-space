@@ -83,7 +83,7 @@ func catalogQueryDetails(in []coreapi.ErrorDetail) []schedule.Detail {
 			continue
 		}
 		switch field {
-		case "active", "available", "name", "name_contains", "limit", "cursor":
+		case "active", "available", "name", "name_contains", "search", "code", "limit", "cursor":
 		default:
 			continue
 		}
@@ -188,15 +188,24 @@ func (c *Client) Templates(ctx context.Context, params *coreapi.GetTemplatesPara
 	return decodeTemplatePage(raw)
 }
 
-func (c *Client) Services(ctx context.Context) (coreapi.Services, error) {
+func (c *Client) Services(ctx context.Context, params *coreapi.GetServicesParams) (coreapi.Services, error) {
 	var out coreapi.Services
-	res, err := c.api.GetServices(ctx)
+	res, err := c.api.GetServices(ctx, params)
 	if res != nil {
 		defer func() { _ = res.Body.Close() }()
 	}
-	err = decode(res, err, &out)
-	if err == nil && out.Items == nil {
-		err = &Failure{Code: "core_invalid_response"}
+	var raw json.RawMessage
+	if err = decode(res, err, &raw); err != nil {
+		return out, err
 	}
-	return out, err
+	var fields map[string]json.RawMessage
+	if res.StatusCode != http.StatusOK || json.Unmarshal(raw, &fields) != nil || fields["next_cursor"] == nil || fields["prev_cursor"] == nil || json.Unmarshal(raw, &out) != nil || out.Items == nil {
+		return coreapi.Services{}, &Failure{Code: "core_invalid_response"}
+	}
+	for _, item := range out.Items {
+		if item.ID == uuid.Nil || item.Code == "" || item.Name == "" || item.Description == "" || item.EnvNames == nil {
+			return coreapi.Services{}, &Failure{Code: "core_invalid_response"}
+		}
+	}
+	return out, nil
 }

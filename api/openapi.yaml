@@ -186,9 +186,31 @@ paths:
   "/api/v1/services":
     get:
       operationId: GetServices
-      summary: Get available Orpheus services
-      description: Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
+      summary: Get a page of Orpheus services
+      description: Ordered by code. Cursors are bound to the filters. Submit service codes in schedules.
       tags: [Catalogs]
+      parameters:
+      - in: query
+        name: code
+        description: Match any of these exact codes. Repeat the parameter for multiple codes. Incompatible with search.
+        style: form
+        explode: true
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items: {type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$'}
+      - in: query
+        name: search
+        description: Literal substring of code, name or description using simple Unicode case folding. Straße matches STRAẞE but not STRASSE. Include at least one non-whitespace character. Non-ASCII search requires UTF-8 database and client encodings. Incompatible with code.
+        schema: {type: string, minLength: 1}
+      - in: query
+        name: limit
+        schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+      - in: query
+        name: cursor
+        schema: {type: string, minLength: 1, maxLength: 8192}
       responses:
         '200':
           description: Success
@@ -583,11 +605,13 @@ components:
     Services:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, next_cursor, prev_cursor]
       properties:
         items:
           type: array
           items: {$ref: '#/components/schemas/Service'}
+        next_cursor: {type: string, nullable: true}
+        prev_cursor: {type: string, nullable: true}
     Profile:
       type: object
       additionalProperties: false

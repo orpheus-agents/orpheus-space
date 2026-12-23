@@ -489,7 +489,9 @@ type ServiceCodes = []string
 
 // Services defines model for Services.
 type Services struct {
-	Items []Service `json:"items"`
+	Items      []Service                 `json:"items"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	PrevCursor nullable.Nullable[string] `json:"prev_cursor"`
 }
 
 // SessionMode defines model for SessionMode.
@@ -618,6 +620,17 @@ type ListOccurrencesParams struct {
 type RunScheduleParams struct {
 	// IdempotencyKey Nonzero UUID identifying this manual command within the schedule. Retrying the same key never creates another occurrence. Keys do not expire.
 	IdempotencyKey openapi_types.UUID `json:"Idempotency-Key"`
+}
+
+// GetServicesParams defines parameters for GetServices.
+type GetServicesParams struct {
+	// Code Match any of these exact codes. Repeat the parameter for multiple codes. Incompatible with search.
+	Code *[]string `form:"code,omitempty" json:"code,omitempty"`
+
+	// Search Literal substring of code, name or description using simple Unicode case folding. Straße matches STRAẞE but not STRASSE. Include at least one non-whitespace character. Non-ASCII search requires UTF-8 database and client encodings. Incompatible with code.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
 // GetTemplatesParams defines parameters for GetTemplates.
@@ -834,12 +847,12 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/schedules/{id}/run (the `RunSchedule` operationId).
 	RunSchedule(ctx context.Context, id ID, params *RunScheduleParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetServices Get available Orpheus services
+	// GetServices Get a page of Orpheus services
 	//
-	// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
+	// Ordered by code. Cursors are bound to the filters. Submit service codes in schedules.
 	//
 	// Corresponds with GET /api/v1/services (the `GetServices` operationId).
-	GetServices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetServices(ctx context.Context, params *GetServicesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetTemplates Get a page of Orpheus templates
 	//
@@ -1158,13 +1171,13 @@ func (c *Client) RunSchedule(ctx context.Context, id ID, params *RunSchedulePara
 	return c.Client.Do(req)
 }
 
-// GetServices Get available Orpheus services
+// GetServices Get a page of Orpheus services
 //
-// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
+// Ordered by code. Cursors are bound to the filters. Submit service codes in schedules.
 //
 // Corresponds with GET /api/v1/services (the `GetServices` operationId).
-func (c *Client) GetServices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetServicesRequest(c.Server)
+func (c *Client) GetServices(ctx context.Context, params *GetServicesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetServicesRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1975,7 +1988,7 @@ func NewRunScheduleRequest(server string, id ID, params *RunScheduleParams) (*ht
 }
 
 // NewGetServicesRequest constructs an http.Request for the GetServices method
-func NewGetServicesRequest(server string) (*http.Request, error) {
+func NewGetServicesRequest(server string, params *GetServicesParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -1991,6 +2004,69 @@ func NewGetServicesRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Code != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "code", *params.Code, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -2417,14 +2493,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/schedules/{id}/run (the `RunSchedule` operationId).
 	RunScheduleWithResponse(ctx context.Context, id ID, params *RunScheduleParams, reqEditors ...RequestEditorFn) (*RunScheduleHTTPResponse, error)
 
-	// GetServicesWithResponse Get available Orpheus services
+	// GetServicesWithResponse Get a page of Orpheus services
 	//
-	// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
+	// Ordered by code. Cursors are bound to the filters. Submit service codes in schedules.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/services (the `GetServices` operationId).
-	GetServicesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetServicesHTTPResponse, error)
+	GetServicesWithResponse(ctx context.Context, params *GetServicesParams, reqEditors ...RequestEditorFn) (*GetServicesHTTPResponse, error)
 
 	// GetTemplatesWithResponse Get a page of Orpheus templates
 	//
@@ -3646,15 +3722,15 @@ func (c *ClientWithResponses) RunScheduleWithResponse(ctx context.Context, id ID
 	return ParseRunScheduleHTTPResponse(rsp)
 }
 
-// GetServicesWithResponse Get available Orpheus services
+// GetServicesWithResponse Get a page of Orpheus services
 //
-// Lists services registered in the Orpheus database. Returns UUIDs, codes, names, descriptions and client ENV names. Submit codes in schedules.
+// Ordered by code. Cursors are bound to the filters. Submit service codes in schedules.
 //
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/services (the `GetServices` operationId).
-func (c *ClientWithResponses) GetServicesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetServicesHTTPResponse, error) {
-	rsp, err := c.GetServices(ctx, reqEditors...)
+func (c *ClientWithResponses) GetServicesWithResponse(ctx context.Context, params *GetServicesParams, reqEditors ...RequestEditorFn) (*GetServicesHTTPResponse, error) {
+	rsp, err := c.GetServices(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

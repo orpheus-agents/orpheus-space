@@ -53,7 +53,7 @@ precheck catalogs for this action.
 Descriptions do not affect execution. The optional model overrides the profile's
 model. Execution instructions override profile instructions only when configured;
 limits continue to come from Space settings. Explicit service codes are stored
-on the schedule. `GET /api/v1/services` lists database services with their
+on the schedule. `GET /api/v1/services` returns a page of services with their
 UUID, code, name, description and client environment names. Schedules use
 the code. If a code disappears from the list, active schedules still submit
 it to Orpheus. You can keep or clear the selection when editing. To resume
@@ -62,17 +62,22 @@ selection.
 A selection change starts fresh context. Reset context to apply a service
 definition changed under the same code. No service is selected by default.
 
-## Upgrading with Orpheus v0.24
+## Service pages
 
-Upgrade Space and [Orpheus](https://github.com/orpheus-agents/orpheus/blob/v0.24.0/docs/services.md)
-together. Stop Space API and workers before upgrading the core. Start them
-against the upgraded core. Mixed versions cannot decode nonempty service
-lists in session and run responses, which can stall schedule execution.
+Use Orpheus v0.26.0 or later with this Space release. Each response includes
+`items`, `next_cursor` and `prev_cursor`. A null cursor marks the end in that
+direction. Set `limit` to 1–200 (default 50) and pass a cursor as `cursor`
+with the same filters. Results are ordered by code.
 
-The database service catalog starts empty. Existing active schedules can
-still use services from the core configuration file. Register the same
-codes in Orpheus Web before selecting them in a new or changed schedule
-or resuming a paused one. Otherwise Space returns 422 for `services`.
+Use `search` for a literal case-insensitive substring in the code, name or
+description. Alternatively, repeat `code` for up to 50 distinct exact codes.
+Space validates saved selections in batches of 50 regardless of the visible
+page. If the catalog is unavailable, the check returns 503.
+
+Before upgrading a core that still has TOML services, register those codes
+in the database and remove the old `[services.*]` sections. Verify all codes
+used by schedules before restarting workers. See the [Orpheus upgrade
+guide](https://github.com/orpheus-agents/orpheus/blob/v0.26.0/docs/services.md#upgrading).
 
 ## Existing databases
 

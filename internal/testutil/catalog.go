@@ -46,7 +46,7 @@ func Execution() config.Execution {
 	return c
 }
 
-func (Catalog) Services(context.Context) (coreapi.Services, error) {
+func (Catalog) Services(context.Context, *coreapi.GetServicesParams) (coreapi.Services, error) {
 	return coreapi.Services{Items: []coreapi.Service{
 		{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("service/a")), Delivery: coreapi.ServiceDeliveryDirect, Code: "a", Name: "Service A", Description: "First test service", EnvNames: []string{"A"}},
 		{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("service/b")), Delivery: coreapi.ServiceDeliveryDirect, Code: "b", Name: "Service B", Description: "Second test service", EnvNames: []string{"B"}},

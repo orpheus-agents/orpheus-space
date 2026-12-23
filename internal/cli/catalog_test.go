@@ -78,3 +78,22 @@ func TestProfilePaginationFlags(t *testing.T) {
 		t.Fatal(code, calls)
 	}
 }
+
+func TestServicePaginationFlags(t *testing.T) {
+	query := ""
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query = r.URL.Query().Encode()
+		_, _ = io.WriteString(w, `{"items":[],"next_cursor":null,"prev_cursor":"back"}`)
+	}))
+	t.Cleanup(server.Close)
+	code, out, errout := invoke(t, server.URL, "key", "", "services", "--code", "b", "--code", "a", "--limit", "1", "--cursor", "token", "--json")
+	if code != 0 || query != "code=b&code=a&cursor=token&limit=1" || out != `{"items":[],"next_cursor":null,"prev_cursor":"back"}`+"\n" {
+		t.Fatal(code, out, errout, query)
+	}
+	if code, _, _ := invoke(t, server.URL, "key", "", "services", "--search", "a_b%"); code != 0 || query != "limit=50&search=a_b%25" {
+		t.Fatal(code, query)
+	}
+	if code, _, _ := invoke(t, server.URL, "key", "", "services", "--search", "a", "--code", "a"); code != 1 {
+		t.Fatal(code)
+	}
+}

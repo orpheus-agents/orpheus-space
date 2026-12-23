@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -87,6 +88,7 @@ func Handler(s *Server) (http.Handler, error) {
 	strict := api.NewStrictHandlerWithOptions(s, []api.StrictMiddlewareFunc{browserRequestMiddleware}, api.StrictHTTPServerOptions{RequestErrorHandlerFunc: invalid, ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) { writeError(w, r, err) }})
 	generated := api.HandlerWithOptions(strict, api.StdHTTPServerOptions{ErrorHandlerFunc: invalid})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		started := time.Now()
 		w.Header().Set("Cache-Control", "no-store")
 		if r.Method == http.MethodGet && r.URL.Path == "/openapi.json" {
 			w.Header().Set("Content-Type", "application/json")
@@ -135,20 +137,28 @@ func Handler(s *Server) (http.Handler, error) {
 			writeError(w, r, schedule.Fail(404, "not_found", "API route not found."))
 			return
 		}
+		if route.Operation.OperationID == "CreateSchedule" || route.Operation.OperationID == "UpdateSchedule" {
+			// Share a deadline across all catalog pages and optimistic retries.
+			// Leave five seconds of the server's 35s write timeout for the response.
+			ctx, cancel := context.WithDeadline(r.Context(), started.Add(30*time.Second))
+			defer cancel()
+			r = r.WithContext(ctx)
+		}
 		query, err := url.ParseQuery(r.URL.RawQuery)
 		if err != nil {
 			writeError(w, r, schedule.InvalidAt("query"))
 			return
 		}
 		for name, values := range query {
-			found := false
+			found, repeated := false, false
 			for _, param := range route.Operation.Parameters {
 				if param.Value.In == "query" && param.Value.Name == name {
 					found = true
+					repeated = param.Value.Schema.Value.Type.Is("array")
 					break
 				}
 			}
-			if !found || name != "owner_email" && len(values) > 1 {
+			if !found || !repeated && len(values) > 1 {
 				err = schedule.InvalidAt("query", name)
 				break
 			}

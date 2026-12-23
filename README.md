@@ -52,7 +52,7 @@ and pin a release tag of the root module.
 | --- | --- |
 | `GET/POST /api/v1/schedules` | List/create schedules |
 | `GET/PATCH/DELETE /api/v1/schedules/{id}` | Read/edit/soft delete |
-| `GET /api/v1/services` | Database services with UUIDs, codes, names, descriptions and ENV names |
+| `GET /api/v1/services` | One service page with UUIDs, codes, names, descriptions and ENV names |
 | `GET /api/v1/profiles` | Filtered page of profiles, availability and `is_default` |
 | `GET /api/v1/templates` | Filtered page of templates, activity and `is_default` |
 | `GET /api/v1/schedules/settings` | Browser auth mode and default profile/template names |
@@ -319,7 +319,7 @@ release, verify them against `checksums.txt`, and put the binary on PATH. Unpack
 export ORPHEUS_SPACE_HOST=http://localhost:8010
 export ORPHEUS_SPACE_API_KEY=local-space-key
 orpheus-space schedule list --owner-email alice@example.com --json
-orpheus-space services --json
+orpheus-space services --limit 50 --json
 orpheus-space profiles --json
 orpheus-space templates --json
 orpheus-space schedule create --file schedule.json --json

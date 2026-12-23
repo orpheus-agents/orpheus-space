@@ -40,7 +40,7 @@ resume; they do not block pause or delete. Use `schedule pause` or a patch with
 only `{"status":"paused"}` for the exception. Creation requires available selections
 even when initially paused. Omitting names saves the validated configured defaults.
 
-Read `orpheus-space services --json` before selecting services. The response lists services registered in the Orpheus database. Each entry in
+Read `orpheus-space services --json` before selecting services. Each response is one page. Pass `--cursor <next_cursor>` with the same filters until the cursor is null or all needed services are found. Search using `--search` or request up to 50 exact codes with repeated `--code`. Each entry in
 `items` has `id` (UUID), `code`, `name`, `description` and `env_names` (environment variable names delivered to the client).
 Choose the codes needed for the task's sources and delivery tools and pass them in
 `services`. There are no base or default services: `services: []` gives no service

@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/orpheus-agents/orpheus-space/internal/browserauth"
@@ -276,12 +278,21 @@ func (s *Server) GetTemplates(ctx context.Context, r api.GetTemplatesRequestObje
 	}{items, templates.NextCursor, templates.PrevCursor})
 }
 
-func (s *Server) GetServices(ctx context.Context, _ api.GetServicesRequestObject) (api.GetServicesResponseObject, error) {
+func (s *Server) GetServices(ctx context.Context, r api.GetServicesRequestObject) (api.GetServicesResponseObject, error) {
 	if s.Core == nil {
 		return nil, schedule.Fail(503, "core_unavailable", "Orpheus is temporarily unavailable.")
 	}
-	services, err := s.Core.Services(ctx)
+	p := r.Params
+	if p.Search != nil && (p.Code != nil || strings.TrimSpace(*p.Search) == "" || strings.ContainsRune(*p.Search, 0) || !utf8.ValidString(*p.Search)) {
+		return nil, schedule.InvalidAt("query", "search")
+	}
+	services, err := s.Core.Services(ctx, &coreapi.GetServicesParams{Code: p.Code, Search: p.Search, Cursor: p.Cursor, Limit: p.Limit})
 	if err != nil {
+		if failure, ok := errors.AsType[*core.Failure](err); ok && failure.Status == 422 && (failure.Code == "invalid_cursor" || failure.Code == "validation_error") {
+			problem := schedule.Fail(422, failure.Code, "Invalid service catalog query.")
+			problem.Problem.Details = failure.Details
+			return nil, problem
+		}
 		return nil, schedule.Fail(503, "core_unavailable", "Orpheus is temporarily unavailable.")
 	}
 	items := make([]api.Service, 0, len(services.Items))
@@ -291,5 +302,9 @@ func (s *Server) GetServices(ctx context.Context, _ api.GetServicesRequestObject
 			Description: service.Description, EnvNames: service.EnvNames,
 		})
 	}
-	return api.GetServices200JSONResponse{Items: items}, nil
+	return response[api.GetServices200JSONResponse](struct {
+		Items      []api.Service `json:"items"`
+		NextCursor *string       `json:"next_cursor"`
+		PrevCursor *string       `json:"prev_cursor"`
+	}{items, services.NextCursor, services.PrevCursor})
 }

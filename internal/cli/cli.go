@@ -64,12 +64,7 @@ func command(input io.Reader, output io.Writer, getenv func(string) string, vers
 	group.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 	root.AddCommand(group)
 
-	services := &cobra.Command{Use: "services", Short: "Read the service catalog from Orpheus through Space", Args: cobra.NoArgs}
-	services.RunE = func(cmd *cobra.Command, _ []string) error {
-		return o.call(func(c *api.Client) (*http.Response, error) { return c.GetServices(cmd.Context()) })
-	}
-	root.AddCommand(services, profileCommand(o))
-	root.AddCommand(templateCommand(o))
+	root.AddCommand(serviceCommand(o), profileCommand(o), templateCommand(o))
 	for _, name := range []string{"list", "history"} {
 		var owners []string
 		var unowned bool

@@ -13,7 +13,9 @@ orpheus-space profiles --name default --json
 orpheus-space templates --active=true --name-contains codex --limit 50 --json
 orpheus-space templates --active=true --name-contains codex --cursor '<next_cursor>' --json
 orpheus-space templates --name 'team/template:tag' --json
-orpheus-space services --json
+orpheus-space services --search git --limit 50 --json
+orpheus-space services --search git --cursor '<next_cursor>' --json
+orpheus-space services --code gitlab --code grafana --json
 orpheus-space schedule settings --json
 orpheus-space schedule preview --cron '0 10 * * 1-5' --timezone Europe/Moscow --json
 orpheus-space schedule create --file schedule.json --json

@@ -13,7 +13,7 @@ import (
 type Catalog interface {
 	Profiles(context.Context, *coreapi.GetProfilesParams) (coreapi.Profiles, error)
 	Templates(context.Context, *coreapi.GetTemplatesParams) (coreapi.Templates, error)
-	Services(context.Context) (coreapi.Services, error)
+	Services(context.Context, *coreapi.GetServicesParams) (coreapi.Services, error)
 }
 
 // Empty arguments mean an unchanged selection in PATCH.
@@ -60,12 +60,12 @@ func (s *Store) validateSelection(ctx context.Context, profile, template string,
 			return invalidTemplate("template_inactive", "Choose an active template to save the schedule.")
 		}
 	}
-	if len(services) > 0 {
-		catalog, err := s.Catalog.Services(ctx)
+	for batch := range slices.Chunk(services, 50) {
+		catalog, err := s.Catalog.Services(ctx, &coreapi.GetServicesParams{Code: &batch, Limit: new(50)})
 		if err != nil {
 			return unavailable
 		}
-		for _, code := range services {
+		for _, code := range batch {
 			if !slices.ContainsFunc(catalog.Items, func(service coreapi.Service) bool { return service.Code == code }) {
 				return schedule.Invalid("services")
 			}
