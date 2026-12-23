@@ -209,12 +209,17 @@ func TestServiceAuthorizationBeforeCatalogAndAfterOwnershipChange(t *testing.T) 
 
 type pagedServices struct {
 	testutil.Catalog
-	batches []int
-	fail    bool
+	batches     []int
+	blockSecond bool
+	fail        bool
 }
 
-func (c *pagedServices) Services(_ context.Context, p *coreapi.GetServicesParams) (coreapi.Services, error) {
+func (c *pagedServices) Services(ctx context.Context, p *coreapi.GetServicesParams) (coreapi.Services, error) {
 	c.batches = append(c.batches, len(*p.Code))
+	if c.blockSecond && len(c.batches) == 2 {
+		<-ctx.Done()
+		return coreapi.Services{}, ctx.Err()
+	}
 	var page coreapi.Services
 	for _, code := range *p.Code {
 		if code == "zzz" {
@@ -241,4 +246,29 @@ func TestValidateServiceBatches(t *testing.T) {
 	requireStatus(t, s.validateSelection(t.Context(), "", "", codes), 422)
 	c.fail = true
 	requireStatus(t, s.validateSelection(t.Context(), "", "", codes), 503)
+}
+
+func TestServiceDeadlineDuringResume(t *testing.T) {
+	s, in := fixture(t)
+	actor := access.Principal{ManageAll: true}
+	in.Status = "paused"
+	in.Services = nil
+	for i := range 51 {
+		in.Services = append(in.Services, fmt.Sprintf("svc-%02d", i))
+	}
+	s.Catalog = &pagedServices{}
+	task, err := s.Create(t.Context(), actor, in, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &pagedServices{blockSecond: true}
+	s.Catalog = c
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	_, err = s.Update(ctx, actor, task.ID, []byte(`{"status":"active"}`))
+	requireStatus(t, err, 503)
+	stored, err := s.Get(t.Context(), task.ID)
+	if err != nil || stored.Status != "paused" || !slices.Equal(c.batches, []int{50, 1}) {
+		t.Fatal(stored, err, c.batches)
+	}
 }

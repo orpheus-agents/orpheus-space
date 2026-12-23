@@ -74,6 +74,11 @@ description. Alternatively, repeat `code` for up to 50 distinct exact codes.
 Space validates saved selections in batches of 50 regardless of the visible
 page. If the catalog is unavailable, the check returns 503.
 
+Before upgrading a core that still has TOML services, register those codes
+in the database and remove the old `[services.*]` sections. Verify all codes
+used by schedules before restarting workers. See the [Orpheus upgrade
+guide](https://github.com/orpheus-agents/orpheus/blob/v0.26.0/docs/services.md#upgrading).
+
 ## Existing databases
 
 Stop old API and worker processes before upgrading. Run `migrate up` with the
