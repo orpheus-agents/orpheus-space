@@ -1,6 +1,6 @@
 # Profile and template selection
 
-Space supports Codex and OpenCode profiles from the same Orpheus catalog. A schedule selects a profile by name and uses its configured harness, provider and model.
+Use Orpheus v0.28.0 or later. Space supports Codex and OpenCode profiles from the same Orpheus catalog. A schedule selects a profile by name and uses its configured harness, provider and model.
 
 Schedules store concrete `profile` and `template` names. Creation uses
 `execution.agent.profile` and `execution.sandbox.template` when the corresponding
@@ -16,6 +16,9 @@ Requests use Space's Orpheus key; browser cookies are never forwarded.
 Both lists accept `active`, exact case-sensitive `name`, literal case-insensitive
 `name_contains`, `limit` (1–200, default 50), and `cursor`. Profiles additionally
 accept `available`, which means both the profile and its account are active.
+Templates expose a nonempty `harnesses` list. Pass `harness=codex` or
+`harness=opencode` to see matching templates, including those supporting both.
+Keep the same harness while paging. The CLI accepts `templates --harness codex`.
 The two name filters cannot be combined; blank or NUL-containing searches fail.
 Responses preserve `next_cursor` and `prev_cursor` without local repagination.
 Query errors retain 422, including `invalid_cursor`, with safe `query.*` details.
@@ -32,6 +35,9 @@ template and an available profile, even if the patch omits their names or repeat
 them. Profile errors identify `body.profile` with `profile_not_found`,
 `profile_inactive` or `account_inactive`; template errors identify `body.template`
 with `template_not_found` or `template_inactive`.
+The template must support the profile's harness. A mismatch returns HTTP 422
+with `incompatible_harness` on `body.template`, even on a profile-only edit.
+Space never substitutes another template.
 Only a patch containing exactly `{"status":"paused"}` skips catalog validation.
 Pause and delete work while core is unavailable. Additional fields, even unchanged
 values, make a pause patch an ordinary edit.
@@ -64,7 +70,7 @@ definition changed under the same code. No service is selected by default.
 
 ## Service pages
 
-Use Orpheus v0.26.0 or later with this Space release. Each response includes
+Each response includes
 `items`, `next_cursor` and `prev_cursor`. A null cursor marks the end in that
 direction. Set `limit` to 1–200 (default 50) and pass a cursor as `cursor`
 with the same filters. Results are ordered by code.

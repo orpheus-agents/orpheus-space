@@ -154,12 +154,16 @@ paths:
     get:
       operationId: GetTemplates
       summary: Get a page of Orpheus templates
-      description: Returns active and inactive templates. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
+      description: Returns active and inactive templates with their supported harnesses. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
       tags: [Catalogs]
       parameters:
       - in: query
         name: active
         schema: {type: boolean}
+      - in: query
+        name: harness
+        description: Only templates that support this profile harness.
+        schema: {type: string, enum: [codex, opencode], x-go-type: string}
       - in: query
         name: name
         description: Exact stored name, including any team slug and tag; case-sensitive.
@@ -651,11 +655,17 @@ components:
     Template:
       type: object
       additionalProperties: false
-      required: [id, name, template_name, tag, description, active, is_default]
+      required: [id, name, template_name, tag, description, active, harnesses, is_default]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
         template_name: {type: string}
+        harnesses:
+          type: array
+          minItems: 1
+          maxItems: 2
+          uniqueItems: true
+          items: {type: string, enum: [codex, opencode]}
         tag: {type: string, nullable: true}
         description: {type: string, nullable: true}
         active: {type: boolean}
@@ -686,7 +696,7 @@ components:
         template:
           type: string
           minLength: 1
-          description: Exact Orpheus template name; creation uses the configured default when omitted.
+          description: Exact Orpheus template name; creation uses the configured default when omitted. If the template does not support the profile harness, creation returns 422 with incompatible_harness at body.template.
         name:
           type: string
           minLength: 1
@@ -726,7 +736,7 @@ components:
         template:
           type: string
           minLength: 1
-          description: Exact Orpheus template name; omitted keeps the stored choice; a change starts a new reusable session.
+          description: Exact Orpheus template name; omitted keeps the stored choice; a change starts a new reusable session. Incompatible selections return 422 with incompatible_harness at body.template, even when only the profile changes.
         name:
           type: string
           minLength: 1

@@ -41,8 +41,8 @@ func TestTemplatePaginationFlags(t *testing.T) {
 		_, _ = io.WriteString(w, body)
 	}))
 	t.Cleanup(server.Close)
-	code, out, errout := invoke(t, server.URL, "key", "", "templates", "--active=false", "--name-contains", "a_b%", "--limit", "2", "--cursor", "cursor", "--json")
-	if code != 0 || out != body+"\n" || errout != "" || query != "active=false&cursor=cursor&limit=2&name_contains=a_b%25" {
+	code, out, errout := invoke(t, server.URL, "key", "", "templates", "--active=false", "--harness", "opencode", "--name-contains", "a_b%", "--limit", "2", "--cursor", "cursor", "--json")
+	if code != 0 || out != body+"\n" || errout != "" || query != "active=false&cursor=cursor&harness=opencode&limit=2&name_contains=a_b%25" {
 		t.Fatal(code, out, errout, query)
 	}
 	code, _, _ = invoke(t, server.URL, "key", "", "templates", "--name", "team/name:tag")

@@ -23,17 +23,18 @@ Before creating a task, read `orpheus-space schedule settings --json`. Resolve
 `orpheus-space profiles --name '<name>' --json` and
 `orpheus-space templates --name '<name>' --json` without activity filters.
 Honor the explicit choice. Require profile `available: true` (both it and its
-account are active) and template `active: true`. A missing or unavailable default
+account are active) and template `active: true`. The template's `harnesses` must
+include the profile's `harness`. A missing or unavailable default
 requires an explicit choice; never substitute the first search result.
 
 Browse profiles with `profiles --available=true --name-contains '<text>' --limit 50`
-and templates with `templates --active=true --name-contains '<text>' --limit 50`.
+and templates with `templates --active=true --harness <profile-harness> --name-contains '<text>' --limit 50`.
 Each call reads one page. Pass `next_cursor` or `prev_cursor` through `--cursor`
 with the same filters; restart pagination after changing filters. Descriptions
 explain each entry. `is_default` identifies the configured name without guaranteeing
 availability. Never invent a name or silently replace a removed/inactive choice.
 
-Before any edit or resume, confirm both effective names and availability, even
+Before any edit or resume, confirm both effective names, availability and compatibility, even
 when the patch does not change them. The server checks again. Do not change
 existing tasks' selections unless requested. Catalog failures block edits and
 resume; they do not block pause or delete. Use `schedule pause` or a patch with

@@ -51,7 +51,7 @@ func (c *checkedCatalog) Profiles(ctx context.Context, params *coreapi.GetProfil
 }
 func (c *checkedCatalog) Templates(ctx context.Context, params *coreapi.GetTemplatesParams) (coreapi.Templates, error) {
 	c.calls++
-	if params == nil || params.Name == nil || params.Active != nil || params.Cursor != nil {
+	if params == nil || params.Name == nil || params.Harness != nil || params.Active != nil || params.Cursor != nil {
 		return coreapi.Templates{}, errors.New("selection must use an exact unfiltered lookup")
 	}
 	if c.err != nil {
@@ -238,5 +238,85 @@ func TestUnavailableProfileBlocksEditsButAllowsPauseAndDelete(t *testing.T) {
 				t.Fatal(err, catalog.calls)
 			}
 		})
+	}
+}
+
+type harnessCatalog struct {
+	testutil.Catalog
+	sandbox []string
+}
+
+func (c *harnessCatalog) Profiles(ctx context.Context, p *coreapi.GetProfilesParams) (coreapi.Profiles, error) {
+	page, err := c.Catalog.Profiles(ctx, p)
+	for i, profile := range page.Items {
+		if profile.Name == "other" {
+			page.Items[i].Harness = coreapi.ProfileHarnessOpencode
+		}
+	}
+	return page, err
+}
+
+func (c *harnessCatalog) Templates(ctx context.Context, p *coreapi.GetTemplatesParams) (coreapi.Templates, error) {
+	page, err := c.Catalog.Templates(ctx, p)
+	for i, template := range page.Items {
+		page.Items[i].Harnesses = c.sandbox
+		if template.Name == "other" {
+			page.Items[i].Harnesses = []string{"opencode"}
+		}
+	}
+	return page, err
+}
+
+func TestEffectiveHarnessSelection(t *testing.T) {
+	s, in := fixture(t)
+	catalog := &harnessCatalog{sandbox: []string{"codex"}}
+	s.Catalog = catalog
+	actor := access.Principal{ManageAll: true}
+	ctx := t.Context()
+	mismatch := func(err error) {
+		t.Helper()
+		requireStatus(t, err, 422)
+		problem, _ := errors.AsType[*schedule.Error](err)
+		details := problem.Problem.Details
+		if len(details) != 1 || details[0].Code != "incompatible_harness" || strings.Join(details[0].Path, ".") != "body.template" {
+			t.Fatal(problem)
+		}
+	}
+	key := uuid.New()
+	task, err := s.Create(ctx, actor, in, &key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, patch := range []string{`{"profile":"other"}`, `{"template":"other"}`} {
+		_, err = s.Update(ctx, actor, task.ID, []byte(patch))
+		mismatch(err)
+	}
+	saved, err := s.Get(ctx, task.ID)
+	if err != nil || saved.Profile != "default" || saved.Template != "sandbox" {
+		t.Fatal(saved, err)
+	}
+	catalog.sandbox = []string{"opencode"}
+	for _, status := range []string{"active", "paused"} {
+		create := in
+		create.Status = status
+		_, err = s.Create(ctx, actor, create, nil)
+		mismatch(err)
+	}
+	if replay, err := s.Create(ctx, actor, in, &key); err != nil || replay.ID != task.ID {
+		t.Fatal(replay, err)
+	}
+	if _, err = s.Update(ctx, actor, task.ID, []byte(`{"status":"paused"}`)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.Update(ctx, actor, task.ID, []byte(`{"status":"active"}`))
+	mismatch(err)
+	catalog.sandbox = []string{"opencode", "codex"}
+	for _, patch := range []string{`{"status":"active"}`, `{"profile":"other"}`, `{"template":"other"}`} {
+		if _, err = s.Update(ctx, actor, task.ID, []byte(patch)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = s.Delete(ctx, actor, task.ID); err != nil {
+		t.Fatal(err)
 	}
 }

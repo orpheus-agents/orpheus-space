@@ -20,6 +20,7 @@ import (
 func TestCatalogProxyAndSelectionContract(t *testing.T) {
 	calls, status := 0, 200
 	empty := true
+	templateHarness := "codex"
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		if r.Header.Get("Authorization") != "Bearer service-key" || r.Header.Get("Cookie") != "" {
@@ -39,7 +40,7 @@ func TestCatalogProxyAndSelectionContract(t *testing.T) {
 		case "/api/v1/profiles":
 			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"default","description":"Default profile","harness":"codex","model":"gpt-test","codex":{},"instructions":"Be concise","account_id":"00000000-0000-0000-0000-000000000002","account_name":"Account","account_active":true,"active":true,"available":true}],"next_cursor":null,"prev_cursor":null}`))
 		case "/api/v1/templates":
-			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"sandbox","template_name":"sandbox","tag":null,"description":null,"active":true}],"next_cursor":null,"prev_cursor":null}`))
+			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"sandbox","template_name":"sandbox","harnesses":["` + templateHarness + `"],"tag":null,"description":null,"active":true}],"next_cursor":null,"prev_cursor":null}`))
 		case "/api/v1/services":
 			if !empty && r.URL.Query().Get("cursor") == "page" && r.URL.Query().Encode() != "code=a&code=b&cursor=page&limit=1" {
 				t.Error(r.URL.RawQuery)
@@ -116,6 +117,18 @@ func TestCatalogProxyAndSelectionContract(t *testing.T) {
 	if err = json.Unmarshal(created.Body.Bytes(), &task); err != nil || task.Profile != "default" || task.Template != "sandbox" {
 		t.Fatal(task, err)
 	}
+	templateHarness = "opencode"
+	for _, tc := range []struct{ method, path, data string }{
+		{"POST", "/api/v1/schedules", body},
+		{"PATCH", "/api/v1/schedules/" + task.ID.String(), `{"name":"new task"}`},
+	} {
+		failed := request(t, h, tc.method, tc.path, tc.data, headers, 422)
+		var envelope struct{ Error schedule.Problem }
+		if err = json.Unmarshal(failed.Body.Bytes(), &envelope); err != nil || len(envelope.Error.Details) != 1 || envelope.Error.Details[0].Code != "incompatible_harness" || strings.Join(envelope.Error.Details[0].Path, ".") != "body.template" {
+			t.Fatal(failed.Body.String(), err)
+		}
+	}
+	templateHarness = "codex"
 	for _, operation := range []string{"POST", "PATCH"} {
 		path := "/api/v1/schedules"
 		if operation == "PATCH" {
