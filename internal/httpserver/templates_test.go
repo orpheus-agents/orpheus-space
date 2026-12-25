@@ -19,7 +19,7 @@ func TestTemplatePageProxy(t *testing.T) {
 	calls := 0
 	query := ""
 	upstreamStatus := 200
-	body := `{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"sandbox","template_name":"sandbox","tag":null,"description":null,"active":false}],"next_cursor":"opaque-next","prev_cursor":"opaque-prev"}`
+	body := `{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"sandbox","template_name":"sandbox","harnesses":["codex","opencode"],"tag":null,"description":null,"active":false}],"next_cursor":"opaque-next","prev_cursor":"opaque-prev"}`
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		query = r.URL.RawQuery
@@ -36,13 +36,13 @@ func TestTemplatePageProxy(t *testing.T) {
 		t.Fatal(err)
 	}
 	headers := map[string]string{"Authorization": "Bearer key"}
-	raw := request(t, h, "GET", "/api/v1/templates?active=false&name_contains=BOX&limit=2&cursor=opaque-input", "", headers, 200)
-	for _, param := range []string{"active=false", "name_contains=BOX", "limit=2", "cursor=opaque-input"} {
+	raw := request(t, h, "GET", "/api/v1/templates?active=false&harness=opencode&name_contains=BOX&limit=2&cursor=opaque-input", "", headers, 200)
+	for _, param := range []string{"active=false", "harness=opencode", "name_contains=BOX", "limit=2", "cursor=opaque-input"} {
 		if !strings.Contains(query, param) {
 			t.Fatal(query)
 		}
 	}
-	for _, value := range []string{`"next_cursor":"opaque-next"`, `"prev_cursor":"opaque-prev"`, `"active":false`, `"is_default":true`} {
+	for _, value := range []string{`"next_cursor":"opaque-next"`, `"prev_cursor":"opaque-prev"`, `"active":false`, `"is_default":true`, `"harnesses":["codex","opencode"]`} {
 		if !strings.Contains(raw.Body.String(), value) {
 			t.Fatal(raw.Body.String())
 		}
@@ -56,7 +56,7 @@ func TestTemplatePageProxy(t *testing.T) {
 		t.Fatal(settings.Body.String())
 	}
 	before := calls
-	for _, query := range []string{"active=no", "limit=201", "name=", "name_contains=%20", "name=a&name_contains=a", "name=%00", "cursor=", "limit=1&limit=2"} {
+	for _, query := range []string{"harness=", "harness=unknown", "harness=codex&harness=opencode", "harness=%ZZ", "active=no", "limit=201", "name=", "name_contains=%20", "name=a&name_contains=a", "name=%00", "cursor=", "limit=1&limit=2"} {
 		request(t, h, "GET", "/api/v1/templates?"+query, "", headers, 422)
 	}
 	if calls != before {

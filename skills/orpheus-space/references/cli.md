@@ -64,7 +64,8 @@ list/get/history/occurrence read stored Space data. `profiles`, `templates`, `se
 next_cursor; they do not fetch all pages automatically. Profiles and templates also return
 prev_cursor and active, and accept --active=true/false, --name or --name-contains
 (mutually exclusive), --limit (1–200, default 50) and --cursor. Profiles additionally
-accept --available=true/false (profile and account activity combined). Omit activity
+accept --available=true/false (profile and account activity combined). Templates
+return harnesses and accept --harness codex or --harness opencode. Omit activity
 filters to see both states. Preserve filters while paging; reset the cursor after
 changing filters. Resolve stored names with --name without activity filters.
 Schedule settings includes default_profile and default_template, independently of

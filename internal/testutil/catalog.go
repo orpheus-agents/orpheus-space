@@ -32,7 +32,10 @@ func (Catalog) Templates(_ context.Context, params *coreapi.GetTemplatesParams) 
 		if params != nil && params.Active != nil && !*params.Active {
 			continue
 		}
-		items = append(items, coreapi.Template{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte(name)), Name: name, TemplateName: name, Active: true})
+		if params != nil && params.Harness != nil && *params.Harness != "codex" {
+			continue
+		}
+		items = append(items, coreapi.Template{Harnesses: []string{"codex"}, ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte(name)), Name: name, TemplateName: name, Active: true})
 	}
 	return coreapi.Templates{Items: items}, nil
 }

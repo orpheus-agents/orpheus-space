@@ -16,7 +16,7 @@ type Catalog interface {
 	Services(context.Context, *coreapi.GetServicesParams) (coreapi.Services, error)
 }
 
-// Empty arguments mean an unchanged selection in PATCH.
+// A pure pause skips both catalog lookups.
 func (s *Store) validateSelection(ctx context.Context, profile, template string, services []string) error {
 	if strings.ContainsRune(profile, 0) || !utf8.ValidString(profile) {
 		return schedule.Invalid("profile")
@@ -31,6 +31,7 @@ func (s *Store) validateSelection(ctx context.Context, profile, template string,
 	if s.Catalog == nil {
 		return unavailable
 	}
+	var harness coreapi.ProfileHarness
 	if profile != "" {
 		profiles, err := s.Catalog.Profiles(ctx, &coreapi.GetProfilesParams{Name: &profile})
 		if err != nil {
@@ -40,12 +41,14 @@ func (s *Store) validateSelection(ctx context.Context, profile, template string,
 		if index < 0 {
 			return invalidProfile("profile_not_found", "The selected profile is not registered.")
 		}
-		if !profiles.Items[index].Active {
+		selected := profiles.Items[index]
+		if !selected.Active {
 			return invalidProfile("profile_inactive", "Choose an active profile to save the schedule.")
 		}
-		if !profiles.Items[index].AccountActive {
+		if !selected.AccountActive {
 			return invalidProfile("account_inactive", "The selected profile's account is inactive.")
 		}
+		harness = selected.Harness
 	}
 	if template != "" {
 		templates, err := s.Catalog.Templates(ctx, &coreapi.GetTemplatesParams{Name: &template})
@@ -56,8 +59,12 @@ func (s *Store) validateSelection(ctx context.Context, profile, template string,
 		if index < 0 {
 			return invalidTemplate("template_not_found", "The selected template is not registered.")
 		}
-		if !templates.Items[index].Active {
+		selected := templates.Items[index]
+		if !selected.Active {
 			return invalidTemplate("template_inactive", "Choose an active template to save the schedule.")
+		}
+		if !slices.Contains(selected.Harnesses, string(harness)) {
+			return invalidTemplate("incompatible_harness", "Choose a template that supports the profile's harness.")
 		}
 	}
 	for batch := range slices.Chunk(services, 50) {

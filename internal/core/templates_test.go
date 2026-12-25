@@ -12,7 +12,7 @@ import (
 func TestTemplateResponseContract(t *testing.T) {
 	valid := func() map[string]any {
 		return map[string]any{
-			"items":       []any{map[string]any{"id": uuid.NewString(), "name": "sandbox", "template_name": "sandbox", "tag": nil, "description": nil, "active": false}},
+			"items":       []any{map[string]any{"id": uuid.NewString(), "name": "sandbox", "template_name": "sandbox", "harnesses": []string{"opencode", "codex"}, "tag": nil, "description": nil, "active": false}},
 			"next_cursor": nil, "prev_cursor": nil,
 		}
 	}
@@ -54,7 +54,7 @@ func TestTemplateResponseContract(t *testing.T) {
 			check(t, body, true)
 		})
 	}
-	for _, field := range []string{"id", "name", "template_name", "tag", "description", "active"} {
+	for _, field := range []string{"id", "name", "template_name", "tag", "description", "active", "harnesses"} {
 		t.Run("missing item "+field, func(t *testing.T) {
 			body := valid()
 			delete(body["items"].([]any)[0].(map[string]any), field)
@@ -67,6 +67,9 @@ func TestTemplateResponseContract(t *testing.T) {
 	}{
 		{"zero ID", "id", uuid.Nil.String()}, {"bad ID", "id", "invalid"},
 		{"empty name", "name", ""}, {"empty alias", "template_name", ""},
+		{"empty harnesses", "harnesses", []string{}}, {"null harnesses", "harnesses", nil},
+		{"null harness", "harnesses", []any{"codex", nil}}, {"unknown harness", "harnesses", []string{"unknown"}},
+		{"duplicate", "harnesses", []string{"opencode", "opencode"}}, {"too many", "harnesses", []string{"codex", "opencode", "codex"}},
 		{"null active", "active", nil}, {"string active", "active", "false"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

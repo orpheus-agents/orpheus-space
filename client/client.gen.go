@@ -171,16 +171,16 @@ func (e OccurrenceTrigger) Valid() bool {
 
 // Defines values for ProfileHarness.
 const (
-	Codex    ProfileHarness = "codex"
-	Opencode ProfileHarness = "opencode"
+	ProfileHarnessCodex    ProfileHarness = "codex"
+	ProfileHarnessOpencode ProfileHarness = "opencode"
 )
 
 // Valid indicates whether the value is a known member of the ProfileHarness enum.
 func (e ProfileHarness) Valid() bool {
 	switch e {
-	case Codex:
+	case ProfileHarnessCodex:
 		return true
-	case Opencode:
+	case ProfileHarnessOpencode:
 		return true
 	default:
 		return false
@@ -238,6 +238,24 @@ func (e Status) Valid() bool {
 	case Active:
 		return true
 	case Paused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TemplateHarnesses.
+const (
+	TemplateHarnessesCodex    TemplateHarnesses = "codex"
+	TemplateHarnessesOpencode TemplateHarnesses = "opencode"
+)
+
+// Valid indicates whether the value is a known member of the TemplateHarnesses enum.
+func (e TemplateHarnesses) Valid() bool {
+	switch e {
+	case TemplateHarnessesCodex:
+		return true
+	case TemplateHarnessesOpencode:
 		return true
 	default:
 		return false
@@ -303,7 +321,7 @@ type CreateSchedule struct {
 	SessionMode *SessionMode  `json:"session_mode,omitempty"`
 	Status      *Status       `json:"status,omitempty"`
 
-	// Template Exact Orpheus template name; creation uses the configured default when omitted.
+	// Template Exact Orpheus template name; creation uses the configured default when omitted. If the template does not support the profile harness, creation returns 422 with incompatible_harness at body.template.
 	Template *string `json:"template,omitempty"`
 	Timezone string  `json:"timezone"`
 }
@@ -518,12 +536,16 @@ type Status string
 type Template struct {
 	Active       bool                      `json:"active"`
 	Description  nullable.Nullable[string] `json:"description"`
+	Harnesses    []TemplateHarnesses       `json:"harnesses"`
 	ID           openapi_types.UUID        `json:"id"`
 	IsDefault    bool                      `json:"is_default"`
 	Name         string                    `json:"name"`
 	Tag          nullable.Nullable[string] `json:"tag"`
 	TemplateName string                    `json:"template_name"`
 }
+
+// TemplateHarnesses defines model for Template.Harnesses.
+type TemplateHarnesses string
 
 // Templates defines model for Templates.
 type Templates struct {
@@ -548,7 +570,7 @@ type UpdateSchedule struct {
 	SessionMode *SessionMode  `json:"session_mode,omitempty"`
 	Status      *Status       `json:"status,omitempty"`
 
-	// Template Exact Orpheus template name; omitted keeps the stored choice; a change starts a new reusable session.
+	// Template Exact Orpheus template name; omitted keeps the stored choice; a change starts a new reusable session. Incompatible selections return 422 with incompatible_harness at body.template, even when only the profile changes.
 	Template *string `json:"template,omitempty"`
 	Timezone *string `json:"timezone,omitempty"`
 }
@@ -636,6 +658,9 @@ type GetServicesParams struct {
 // GetTemplatesParams defines parameters for GetTemplates.
 type GetTemplatesParams struct {
 	Active *bool `form:"active,omitempty" json:"active,omitempty"`
+
+	// Harness Only templates that support this profile harness.
+	Harness *string `form:"harness,omitempty" json:"harness,omitempty"`
 
 	// Name Exact stored name, including any team slug and tag; case-sensitive.
 	Name *string `form:"name,omitempty" json:"name,omitempty"`
@@ -856,7 +881,7 @@ type ClientInterface interface {
 
 	// GetTemplates Get a page of Orpheus templates
 	//
-	// Returns active and inactive templates. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
+	// Returns active and inactive templates with their supported harnesses. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
 	//
 	// Corresponds with GET /api/v1/templates (the `GetTemplates` operationId).
 	GetTemplates(ctx context.Context, params *GetTemplatesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1190,7 +1215,7 @@ func (c *Client) GetServices(ctx context.Context, params *GetServicesParams, req
 
 // GetTemplates Get a page of Orpheus templates
 //
-// Returns active and inactive templates. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
+// Returns active and inactive templates with their supported harnesses. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
 //
 // Corresponds with GET /api/v1/templates (the `GetTemplates` operationId).
 func (c *Client) GetTemplates(ctx context.Context, params *GetTemplatesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -2117,6 +2142,18 @@ func NewGetTemplatesRequest(server string, params *GetTemplatesParams) (*http.Re
 
 		}
 
+		if params.Harness != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "harness", *params.Harness, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Name != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "name", *params.Name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -2504,7 +2541,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetTemplatesWithResponse Get a page of Orpheus templates
 	//
-	// Returns active and inactive templates. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
+	// Returns active and inactive templates with their supported harnesses. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -3739,7 +3776,7 @@ func (c *ClientWithResponses) GetServicesWithResponse(ctx context.Context, param
 
 // GetTemplatesWithResponse Get a page of Orpheus templates
 //
-// Returns active and inactive templates. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
+// Returns active and inactive templates with their supported harnesses. The name filters are mutually exclusive. Cursors are bound to the filters; restart pagination after changing them.
 //
 // Returns a wrapper object for the known response body format(s).
 //

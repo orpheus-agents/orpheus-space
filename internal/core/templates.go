@@ -26,8 +26,17 @@ func decodeTemplatePage(raw []byte) (coreapi.Templates, error) {
 		return coreapi.Templates{}, invalid
 	}
 	for i, item := range items {
-		for _, key := range []string{"id", "name", "template_name", "tag", "description", "active"} {
+		for _, key := range []string{"id", "name", "template_name", "tag", "description", "active", "harnesses"} {
 			if _, present := item[key]; !present {
+				return coreapi.Templates{}, invalid
+			}
+		}
+		harnesses := out.Items[i].Harnesses
+		if len(harnesses) == 0 || len(harnesses) > 2 || len(harnesses) == 2 && harnesses[0] == harnesses[1] {
+			return coreapi.Templates{}, invalid
+		}
+		for _, h := range harnesses {
+			if !coreapi.ProfileHarness(h).Valid() {
 				return coreapi.Templates{}, invalid
 			}
 		}

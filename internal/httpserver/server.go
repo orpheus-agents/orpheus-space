@@ -254,7 +254,7 @@ func (s *Server) GetTemplates(ctx context.Context, r api.GetTemplatesRequestObje
 	if s.Core == nil {
 		return nil, schedule.Fail(503, "core_unavailable", "Orpheus is temporarily unavailable.")
 	}
-	templates, err := s.Core.Templates(ctx, &coreapi.GetTemplatesParams{Active: r.Params.Active, Name: r.Params.Name, NameContains: r.Params.NameContains, Limit: r.Params.Limit, Cursor: r.Params.Cursor})
+	templates, err := s.Core.Templates(ctx, &coreapi.GetTemplatesParams{Harness: r.Params.Harness, Active: r.Params.Active, Name: r.Params.Name, NameContains: r.Params.NameContains, Limit: r.Params.Limit, Cursor: r.Params.Cursor})
 	if err != nil {
 		if failure, ok := errors.AsType[*core.Failure](err); ok && failure.Status == 422 && (failure.Code == "invalid_cursor" || failure.Code == "validation_error") {
 			problem := schedule.Fail(422, failure.Code, "Invalid template catalog query.")

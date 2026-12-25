@@ -83,7 +83,7 @@ func catalogQueryDetails(in []coreapi.ErrorDetail) []schedule.Detail {
 			continue
 		}
 		switch field {
-		case "active", "available", "name", "name_contains", "search", "code", "limit", "cursor":
+		case "active", "available", "harness", "name", "name_contains", "search", "code", "limit", "cursor":
 		default:
 			continue
 		}
